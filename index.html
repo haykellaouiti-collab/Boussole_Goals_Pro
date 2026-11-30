@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title id="docTitle">Boussole & Goals — Navigation, Urgences, POI & Guide de Séjour</title>
+    <meta name="description" content="Plateforme PWA interactive de géolocalisation, boussole dynamique, numéros d'urgence par pays, carte de POI et carnet de voyage.">
+    <meta name="keywords" content="GPS compass, travel safety, emergency numbers, nearby services, travel planner, compass online, international travel">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#2563eb">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Boussole & Goals — GPS, Compass & Travel Safety">
+    <meta property="og:description" content="Free travel tools: compass, map, nearby services, emergency numbers and travel notebook.">
+    <meta property="og:image" content="https://haykellaouiti-collab.github.io/boussole-goals/assets/og.png">
+    <link rel="alternate" hreflang="fr" href="https://YOUR-DOMAIN.example/">
+    <link rel="alternate" hreflang="en" href="https://YOUR-DOMAIN.example/?lang=en">
+    <link rel="alternate" hreflang="ar" href="https://YOUR-DOMAIN.example/?lang=ar">
+    <link rel="alternate" hreflang="x-default" href="https://YOUR-DOMAIN.example/">
+    
+    <!-- Google Search Console -->
+    <meta name="google-site-verification" content="pL6d6d0u4AJGMRSTwTJI539YIrtq3iVCi08YZ9IAChI" />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Manifeste PWA Embed -->
+    <link rel="manifest" href="data:application/manifest+json,{
+      %22name%22:%22Boussole%20%26%20Goals%20Pro%22,
+      %22short_name%22:%22BoussoleGoals%22,
+      %22start_url%22:%22.%22,
+      %22display%22:%22standalone%22,
+      %22background_color%22:%22%230f172a%22,
+      %22theme_color%22:%22%232563eb%22,
+      %22icons%22:[{%22src%22:%22https://cdn-icons-png.flaticon.com/512/854/854878.png%22,%22sizes%22:%22512x512%22,%22type%22:%22image/png%22}]
+    }">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+        }
+
+        #map { 
+            height: 480px; 
+            width: 100%; 
+            border-radius: 1.25rem; 
+            z-index: 10; 
+        }
+
+        /* Boussole Styles */
+        .compass-ring {
+            transition: transform 0.15s ease-out;
+            will-change: transform;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100,116,139,0.3);
+            border-radius: 99px;
+        }
+    </style>
+
+    <!-- AdSense removed from premium monetization variant -->
+    
+    <!-- Données Structurées Schema.org pour Google -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Boussole & Goals Pro",
+      "url": "https://haykellaouiti-collab.github.io/boussole-goals/",
+      "applicationCategory": "NavigationApplication",
+      "operatingSystem": "Web, Android, iOS",
+      "description": "Application web de navigation GPS, boussole numérique, répertoire international des numéros d'urgence et guides pratiques de sécurité en voyage.",
+      "author": {
+        "@type": "Person",
+        "name": "Haykel Laouiti"
+      }
+    }
+    </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+    <!-- NAVBAR SUPÉRIEURE -->
+    <nav class="sticky top-0 z-50 backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Logo -->
+                <a href="#" class="flex items-center space-x-3 rtl:space-x-reverse group">
+                    <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/25 group-hover:scale-105 transition-transform duration-300">
+                        <i data-lucide="compass" class="w-6 h-6 animate-spin-slow"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white block leading-none">
+                            Boussole <span class="text-brand-600 dark:text-brand-400">&</span> Goals
+                        </span>
+                        <span data-i18n="navSubtitle" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mt-0.5">Navigation & Sécurité GPS</span>
+                    </div>
+                </a>
+
+                <!-- Navigation Desktop -->
+                <div class="hidden xl:flex items-center space-x-6 rtl:space-x-reverse text-sm font-semibold text-slate-600 dark:text-slate-300">
+                    <a href="#boussole-section" class="hover:text-brand-600 dark:hover:text-brand-400 transition flex items-center gap-1.5"><i data-lucide="compass" class="w-4 h-4"></i> <span data-i18n="navCap">Cap Boussole</span></a>
+                    <a href="#urgences-section" class="text-red-600 dark:text-red-400 font-bold hover:text-red-700 transition flex items-center gap-1.5"><i data-lucide="siren" class="w-4 h-4"></i> <span data-i18n="navEmergencies">Secours</span></a>
+                    <a href="#carte-section" class="hover:text-brand-600 dark:hover:text-brand-400 transition flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i> <span data-i18n="navMap">Carte POI</span></a>
+                    <a href="#favoris-section" class="hover:text-brand-600 dark:hover:text-brand-400 transition flex items-center gap-1.5"><i data-lucide="bookmark" class="w-4 h-4"></i> <span data-i18n="navBookmarks">Carnet</span></a>
+                    <a href="#immobilier-section" class="hover:text-brand-600 dark:hover:text-brand-400 transition flex items-center gap-1.5"><i data-lucide="building" class="w-4 h-4"></i> <span data-i18n="navHousing">Logements</span></a>
+                </div>
+
+                <!-- Outils et Actions -->
+                <div class="flex items-center space-x-2 sm:space-x-3 rtl:space-x-reverse">
+                    
+                    <!-- Sélecteur de Langue TRILINGUE -->
+                    <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-slate-200 text-xs font-extrabold px-2.5 py-2 rounded-xl border border-brand-200 dark:border-slate-700 outline-none cursor-pointer hover:border-brand-500 transition shadow-sm">
+                        <option value="fr">🇫🇷 FR</option>
+                        <option value="en">🇬🇧 EN</option>
+                        <option value="ar">🇹🇳 العربية</option>
+                    </select>
+
+                    <!-- Sélecteur de Pays Urgences -->
+                    <select id="countrySelect" onchange="changeCountry(this.value)" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 outline-none cursor-pointer hover:border-brand-500 transition">
+                        <option value="TN">🇹🇳 Tunisie</option>
+                        <option value="FR">🇫🇷 France</option>
+                        <option value="MA">🇲🇦 Maroc</option>
+                        <option value="DZ">🇩🇿 Algérie</option>
+                        <option value="EU">🇪🇺 Europe (112)</option>
+                        <option value="US">🇺🇸 USA / CA</option>
+                    </select>
+
+                    <!-- PWA Button -->
+                    <button id="installPwaBtn" onclick="installApp()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 rounded-xl border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-200 transition">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i> <span data-i18n="installPwa">Installer PWA</span>
+                    </button>
+
+                    <!-- Theme Toggle -->
+                    <button id="themeToggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                        <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow space-y-12 py-6">
+
+        <!-- HERO SECTION & BOUSSOLE EN TEMPS RÉEL -->
+        <section id="boussole-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Infos / CTA -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left rtl:lg:text-right">
+                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-700 bg-brand-100 dark:bg-brand-950/80 dark:text-brand-300 rounded-full border border-brand-200 dark:border-brand-800">
+                        <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
+                        <span data-i18n="heroBadge">Cap GPS & Urgences Géolocalisées 24/7</span>
+                    </span>
+                    
+                    <h1 class="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                        <span data-i18n="heroTitleStart">Votre Boussole digitale.</span> <br><span data-i18n="heroTitleMid">Vos urgences</span> <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-emerald-500" data-i18n="heroTitleEnd">à portée de main.</span>
+                    </h1>
+                    
+                    <p data-i18n="heroDesc" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                        Visualisez votre direction exacte, localisez les services médicaux de garde, trouvez des logements meublés vérifiés et enregistrez vos lieux stratégiques en temps réel.
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start rtl:lg:justify-end gap-3">
+                        <button onclick="getLocateUser()" class="px-5 py-3 text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-lg shadow-brand-500/20 transition flex items-center gap-2">
+                            <i data-lucide="crosshair" class="w-4 h-4"></i> <span data-i18n="btnRefreshPos">Actualiser ma position</span>
+                        </button>
+                        <a href="#urgences-section" class="px-5 py-3 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-lg shadow-red-500/20 transition flex items-center gap-2">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i> <span data-i18n="btnDirectEmergencies">Urgences Directes</span>
+                        </a>
+                        <button onclick="toggleCompassModal()" class="px-5 py-3 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 transition flex items-center gap-2 rounded-xl">
+                            <i data-lucide="maximize" class="w-4 h-4"></i> <span data-i18n="btnFullscreenCompass">Boussole Plein Écran</span>
+                        </button>
+                    </div>
+
+                    <!-- Barre info Coordonnées GPS -->
+                    <div id="gpsDetails" class="glass-card p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 text-xs font-semibold">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="navigation-2" class="w-5 h-5 text-brand-600"></i>
+                            <span><span data-i18n="lblGps">GPS</span> : <span id="latLngTxt" class="font-mono text-slate-900 dark:text-white">Acquisition en cours...</span></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="gauge" class="w-5 h-5 text-emerald-600"></i>
+                            <span><span data-i18n="lblPrecision">Précision</span> : <span id="accuracyTxt" class="font-mono text-slate-900 dark:text-white">-- m</span></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="compass" class="w-5 h-5 text-indigo-600"></i>
+                            <span><span data-i18n="lblSensorHeading">Cap Capteur</span> : <span id="headingDegreeTxt" class="font-mono text-slate-900 dark:text-white">0° (N)</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boussole Visuelle Interactive -->
+                <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                    <div class="relative w-64 h-64 sm:w-80 sm:h-80 rounded-full glass-card p-6 flex items-center justify-center shadow-2xl border border-slate-200 dark:border-slate-800">
+                        
+                        <!-- Cadran Rose des Vents -->
+                        <div id="compassRing" class="compass-ring absolute inset-2 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center">
+                            <span class="absolute top-2 font-black text-red-600 text-sm" id="cardinalN">N</span>
+                            <span class="absolute right-3 font-bold text-slate-400 text-xs" id="cardinalE">E</span>
+                            <span class="absolute bottom-2 font-bold text-slate-400 text-xs" id="cardinalS">S</span>
+                            <span class="absolute left-3 font-bold text-slate-400 text-xs" id="cardinalW">O</span>
+                        </div>
+
+                        <!-- Aiguille Boussole -->
+                        <div id="compassNeedle" class="compass-ring relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
+                            <div class="w-2.5 h-20 bg-gradient-to-b from-red-600 to-red-400 rounded-t-full shadow-md"></div>
+                            <div class="w-2.5 h-20 bg-gradient-to-b from-slate-400 to-slate-800 rounded-b-full shadow-md"></div>
+                            <div class="absolute w-6 h-6 rounded-full bg-white dark:bg-slate-900 border-4 border-slate-800 dark:border-white shadow-lg"></div>
+                        </div>
+
+                        <!-- Badge Angle -->
+                        <div class="absolute bottom-6 px-3 py-1 rounded-full bg-slate-900/90 text-white font-mono text-xs font-bold border border-slate-700 shadow">
+                            <span id="headingVal">0</span>°
+                        </div>
+                    </div>
+                    
+                    <!-- Bouton Autorisation Boussole iOS/Android -->
+                    <button id="orientPermissionBtn" onclick="requestOrientationPermission()" class="mt-4 px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-800 rounded-xl hover:bg-slate-300 transition">
+                        🧭 <span data-i18n="btnEnableSensor">Activer le capteur de cap dynamique</span>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- MODULE 1 : URGENCES DIRECTES & NUMÉROS CRITIQUES -->
+        <section id="urgences-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-br from-red-500/10 via-red-500/5 to-transparent p-6 sm:p-8 rounded-3xl border border-red-500/20 shadow-lg">
+                
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span data-i18n="urgencySubtitle" class="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-widest">Secours & Assistance Immédiate</span>
+                        <h2 data-i18n="urgencyTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">🚨 Appels d'Urgence par Pays</h2>
+                    </div>
+                    <div id="currentCountryBadge" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-red-600 text-white font-bold text-xs shadow">
+                        <span>Pays : Tunisie (TN)</span>
+                    </div>
+                </div>
+
+                <!-- Grid Numéros Téléphoniques -->
+                <div id="emergencyNumbersGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <!-- Généré dynamiquement JS -->
+                </div>
+
+                <!-- Boutons d'Accès Rapide POI Médicaux -->
+                <div class="pt-4 border-t border-red-500/20 grid sm:grid-cols-3 gap-3">
+                    <button onclick="filterPoiCategory('pharmacy')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 hover:bg-red-600 hover:text-white transition flex items-center justify-between text-left rtl:text-right group">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="pill" class="w-5 h-5 text-emerald-600 group-hover:text-white"></i>
+                            <span data-i18n="btnDutyPharmacies" class="font-bold text-xs">Pharmacies de garde</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 rtl:rotate-180"></i>
+                    </button>
+                    
+                    <button onclick="filterPoiCategory('hospital')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 hover:bg-red-600 hover:text-white transition flex items-center justify-between text-left rtl:text-right group">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="hospital" class="w-5 h-5 text-red-600 group-hover:text-white"></i>
+                            <span data-i18n="btnHospitals" class="font-bold text-xs">Hôpitaux & Cliniques</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 rtl:rotate-180"></i>
+                    </button>
+
+                    <button onclick="filterPoiCategory('doctors')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 hover:bg-red-600 hover:text-white transition flex items-center justify-between text-left rtl:text-right group">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="stethoscope" class="w-5 h-5 text-brand-600 group-hover:text-white"></i>
+                            <span data-i18n="btnDoctors" class="font-bold text-xs">Médecins & Cabinets</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 rtl:rotate-180"></i>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- MODULE 2 : CARTE INTERACTIVE MULTI-COUCHES & DISTANCE EN TEMPS RÉEL -->
+        <section id="carte-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span data-i18n="mapSubtitle" class="text-xs font-black text-brand-600 uppercase tracking-widest">Cartographie Avancée</span>
+                        <h2 data-i18n="mapTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">📍 Points d'Intérêt (POI) & Distance</h2>
+                    </div>
+
+                    <!-- Filtres Couches -->
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="filterPoiCategory('all')" class="poi-btn active px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition" data-i18n="filterAll">Tous</button>
+                        <button onclick="filterPoiCategory('pharmacy')" class="poi-btn px-3 py-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200 transition" data-i18n="filterPharmacy">💊 Pharmacies</button>
+                        <button onclick="filterPoiCategory('hospital')" class="poi-btn px-3 py-2 rounded-xl text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 hover:bg-red-200 transition" data-i18n="filterEmergency">🚨 Urgences</button>
+                        <button onclick="filterPoiCategory('restaurant')" class="poi-btn px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 hover:bg-amber-200 transition" data-i18n="filterDining">🍽️ Restos/Cafés</button>
+                        <button onclick="filterPoiCategory('hotel')" class="poi-btn px-3 py-2 rounded-xl text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 hover:bg-blue-200 transition" data-i18n="filterHotels">🏨 Hôtels</button>
+                        <button onclick="filterPoiCategory('fuel')" class="poi-btn px-3 py-2 rounded-xl text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 hover:bg-purple-200 transition" data-i18n="filterServices">⛽ Stations/Banques</button>
+                    </div>
+                </div>
+
+                <!-- Recherche Texte + Overpass API -->
+                <div class="flex gap-2">
+                    <div class="relative flex-grow">
+                        <i data-lucide="search" class="w-5 h-5 absolute left-3.5 rtl:right-3.5 rtl:left-auto top-3.5 text-slate-400"></i>
+                        <input type="text" id="poiSearchInput" placeholder="Rechercher une adresse ou un service..." 
+                               class="w-full pl-11 pr-4 rtl:pr-11 rtl:pl-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium outline-none focus:ring-2 focus:ring-brand-500 shadow-sm">
+                    </div>
+                    <button onclick="searchCustomAddress()" class="px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl shadow transition text-xs sm:text-sm">
+                        <span data-i18n="btnLocate">Localiser</span>
+                    </button>
+                </div>
+
+                <!-- CARTE LEAFLET CONTAINER -->
+                <div id="map" class="shadow-inner border border-slate-200 dark:border-slate-800"></div>
+
+                <!-- LISTE RESULTATS DYNAMIQUES AVEC CALCUL DE DISTANCE -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 data-i18n="nearbyTitle" class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Lieux & Distances Proches :</h3>
+                        <span id="resultsCount" class="text-xs font-semibold text-slate-500">0 lieu détecté</span>
+                    </div>
+                    <div id="poiList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-1">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+
+        <!-- MODULE 3 : CARNET DE VOYAGE ET FAVORIS (LOCALSTORAGE) -->
+        <section id="favoris-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span data-i18n="bookmarksSubtitle" class="text-xs font-black text-emerald-600 uppercase tracking-widest">Gestion Personnalisée</span>
+                        <h2 data-i18n="bookmarksTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">📓 Carnet de Voyage & Favoris</h2>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="exportFavorites()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                            <i data-lucide="download" class="w-4 h-4"></i> <span data-i18n="btnExport">Exporter JSON</span>
+                        </button>
+                        <button onclick="openAddBookmarkModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow">
+                            <i data-lucide="plus" class="w-4 h-4"></i> <span data-i18n="btnAddBookmark">Ajouter un repère</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="bookmarksList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Rempli dynamiquement -->
+                </div>
+
+            </div>
+        </section>
+
+        <!-- MODULE 4 : APPARTEMENTS MEUBLÉS ET LOGEMENTS PAR PAYS -->
+        <section id="immobilier-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                <div class="text-center max-w-2xl mx-auto space-y-2">
+                    <span data-i18n="housingSubtitle" class="text-xs font-black text-indigo-600 uppercase tracking-widest">Séjour & Hébergement</span>
+                    <h2 data-i18n="housingTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">🏠 Plateformes de Logement Directes</h2>
+                    <p data-i18n="housingDesc" class="text-xs text-slate-500">Accédez instantanément aux plateformes d'annonces vérifiées par pays.</p>
+                </div>
+
+                <div class="max-w-xs mx-auto">
+                    <select id="housingCountrySelect" onchange="renderHousingSites(this.value)" class="w-full py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-xs text-slate-800 dark:text-white outline-none shadow-sm">
+                        <option value="TN">🇹🇳 Tunisie (Tayara, Mubawab...)</option>
+                        <option value="FR">🇫🇷 France (Leboncoin, SeLoger...)</option>
+                        <option value="MA">🇲🇦 Maroc (Avito, Mubawab.ma...)</option>
+                        <option value="GLOBAL">🌍 International (Airbnb, Booking...)</option>
+                    </select>
+                </div>
+
+                <div id="housingGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Rempli JS -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- MODULE 5 : GUIDES ÉDITORIAUX & SÉCURITÉ EN VOYAGE (CONFORMITÉ CONTENU RICHE ADSENSE) -->
+        <section id="guides-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-8">
+                <div class="text-center max-w-3xl mx-auto space-y-2">
+                    <span class="text-xs font-black text-brand-600 uppercase tracking-widest">Dossiers Pratiques & Sécurité</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">🧭 Guides de Navigation GPS, Urgences & Séjour à l'Étranger</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Conseils essentiels pour maîtriser l'orientation hors-ligne, préparer vos numéros d'urgence internationaux et sécuriser vos réservations d'hébergement lors de vos déplacements au Maghreb, en Europe et en Amérique du Nord.
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 text-slate-700 dark:text-slate-300">
+                    <article class="p-6 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2 text-xs font-bold text-brand-600 uppercase">
+                            <i data-lucide="compass" class="w-4 h-4"></i> Orientation & Cap Magnétique
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Comment calibrer efficacement votre boussole numérique sur smartphone ?</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Les boussoles numériques intégrées aux téléphones modernes reposent sur un magnétomètre trois axes qui mesure le champ magnétique terrestre. Pour obtenir un cap précis au degré près, éloignez votre appareil des sources d'interférences métalliques ou électromagnétiques (coques aimantées, tableaux de bord de véhicule, enceintes) et effectuez un mouvement ample en forme de « 8 » dans l'espace pendant quelques secondes.
+                        </p>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            En complément du GPS par satellite (qui reste fonctionnel même sans connexion internet mobile), le relèvement d'azimut permet de s'orienter en zone rurale, en randonnée ou dans des quartiers denses où la réception réseau est limitée.
+                        </p>
+                    </article>
+
+                    <article class="p-6 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2 text-xs font-bold text-red-600 uppercase">
+                            <i data-lucide="heart-pulse" class="w-4 h-4"></i> Prévention & Secours
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Réflexes d'urgence médicale et géolocalisation des services de garde</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Lors d'un déplacement à l'étranger, la méconnaissance des numéros d'appel d'urgence locaux peut faire perdre de précieuses minutes. En Union Européenne, le <strong>112</strong> permet de joindre gratuitement les secours depuis n'importe quel téléphone, tandis qu'au Maghreb chaque corps dispose de lignes dédiées (en Tunisie : <strong>190</strong> pour le SAMU, <strong>197</strong> pour la Police, <strong>198</strong> pour la Protection Civile).
+                        </p>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Avant tout appel aux secours, relevez vos coordonnées GPS exactes (latitude et longitude affichées en haut de cette page) afin de guider les équipes d'intervention avec précision, même en l'absence d'adresse postale visible.
+                        </p>
+                    </article>
+
+                    <article class="p-6 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2 text-xs font-bold text-emerald-600 uppercase">
+                            <i data-lucide="bookmark-check" class="w-4 h-4"></i> Organisation de Séjour
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Utiliser le Carnet de Voyage hors-ligne et le partage de repères</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Enregistrer l'emplacement exact de votre hôtel, de votre véhicule stationné ou d'une pharmacie de garde dans le module <strong>Carnet de Voyage</strong> stocke vos données directement dans la mémoire locale de votre navigateur. Vos repères demeurent ainsi consultables instantanément sans consommation de données mobiles et peuvent être exportés au format JSON ou partagés en un clic avec vos proches.
+                        </p>
+                    </article>
+
+                    <article class="p-6 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 uppercase">
+                            <i data-lucide="home" class="w-4 h-4"></i> Sécurité Locative
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Bonnes pratiques pour louer un appartement meublé en toute sécurité</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Privilégiez toujours les portails immobiliers reconnus et vérifiés par pays (Tayara, Mubawab, Leboncoin, SeLoger, Airbnb ou Booking). Ne transférez jamais d'acompte par mandat anonyme avant d'avoir vérifié l'identité du bailleur, l'adresse exacte sur la carte interactive et les conditions d'annulation écrites.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- MODULE 6 : BASE DE CONNAISSANCES, TABLEAU COMPARATIF & FAQ (CONTENU ÉDITORIAL APPROFONDI ADSENSE) -->
+        <section id="faq-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-8">
+                <div class="text-center max-w-3xl mx-auto space-y-2">
+                    <span class="text-xs font-black text-emerald-600 uppercase tracking-widest">Encyclopédie Pratique & FAQ</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">📚 Référentiel des Secours Internationaux & Questions Fréquentes</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Consultez le tableau récapitulatif des numéros d'urgence officiels par zone géographique ainsi que les réponses détaillées aux questions fréquentes sur le fonctionnement du GPS, de la boussole magnétique et de la confidentialité de vos données.
+                    </p>
+                </div>
+
+                <!-- Tableau récapitulatif riche pour indexation -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+                            <tr>
+                                <th class="p-3.5 border-b border-slate-200 dark:border-slate-700">Pays / Zone</th>
+                                <th class="p-3.5 border-b border-slate-200 dark:border-slate-700">Urgence Médicale (SAMU)</th>
+                                <th class="p-3.5 border-b border-slate-200 dark:border-slate-700">Police Secours</th>
+                                <th class="p-3.5 border-b border-slate-200 dark:border-slate-700">Pompiers / Protection Civile</th>
+                                <th class="p-3.5 border-b border-slate-200 dark:border-slate-700">Numéro Unique / Spécificité</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                            <tr>
+                                <td class="p-3.5 font-bold">🇹🇳 Tunisie</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">190</td>
+                                <td class="p-3.5 font-mono font-bold">197</td>
+                                <td class="p-3.5 font-mono font-bold">198</td>
+                                <td class="p-3.5">193 (Garde Nationale)</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3.5 font-bold">🇫🇷 France</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">15</td>
+                                <td class="p-3.5 font-mono font-bold">17</td>
+                                <td class="p-3.5 font-mono font-bold">18</td>
+                                <td class="p-3.5">112 (Urgence UE) / 114 (SMS)</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3.5 font-bold">🇲🇦 Maroc</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">141</td>
+                                <td class="p-3.5 font-mono font-bold">19</td>
+                                <td class="p-3.5 font-mono font-bold">15</td>
+                                <td class="p-3.5">177 (Gendarmerie Royale)</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3.5 font-bold">🇩🇿 Algérie</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">16</td>
+                                <td class="p-3.5 font-mono font-bold">17</td>
+                                <td class="p-3.5 font-mono font-bold">14</td>
+                                <td class="p-3.5">1055 (Gendarmerie Nationale)</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3.5 font-bold">🇪🇺 Union Européenne</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">112</td>
+                                <td class="p-3.5 font-mono font-bold">112</td>
+                                <td class="p-3.5 font-mono font-bold">112</td>
+                                <td class="p-3.5">Gratuit 24/7 depuis tout mobile</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3.5 font-bold">🇺🇸 États-Unis / Canada</td>
+                                <td class="p-3.5 font-mono font-bold text-red-600">911</td>
+                                <td class="p-3.5 font-mono font-bold">911</td>
+                                <td class="p-3.5 font-mono font-bold">911</td>
+                                <td class="p-3.5">Géolocalisation automatique E911</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- FAQ Détaillée -->
+                <div class="grid md:grid-cols-2 gap-6 text-slate-700 dark:text-slate-300">
+                    <div class="p-5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">1. La boussole et le GPS fonctionnent-ils sans forfait internet (hors-ligne) ?</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Oui. La puce GPS de votre téléphone reçoit directement les signaux des satellites en orbite, ce qui ne nécessite aucune connexion Wi-Fi ni données mobiles 4G/5G. De même, le magnétomètre intégré fonctionne de manière autonome pour afficher le Nord magnétique et votre cap en degrés. Seul le chargement de nouvelles tuiles de carte nécessite un accès réseau.
+                        </p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">2. Quelle est la différence entre le Nord magnétique et le Nord géographique ?</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Le Nord géographique correspond à l'axe de rotation de la Terre, tandis que le Nord magnétique est le point vers lequel s'aligne l'aiguille d'une boussole sous l'effet du champ magnétique terrestre. L'angle entre les deux, appelé déclinaison magnétique, varie selon votre position sur le globe (environ 2° à 4° en Méditerranée).
+                        </p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">3. Mes coordonnées GPS et mes favoris sont-ils enregistrés sur un serveur ?</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Non. Par respect strict de votre vie privée, toutes vos coordonnées GPS sont calculées localement dans votre navigateur. Vos repères enregistrés dans le Carnet de Voyage sont stockés uniquement dans la mémoire interne de votre appareil (<em>localStorage</em>) et vous pouvez les exporter ou les effacer à tout moment.
+                        </p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">4. Comment installer Boussole & Goals comme une application mobile (PWA) ?</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed">
+                            Sur Android (Chrome) ou iOS (Safari), ouvrez le menu de votre navigateur et sélectionnez « Ajouter à l'écran d'accueil » ou « Installer l'application ». Une icône dédiée apparaîtra sur votre téléphone pour un lancement instantané en plein écran.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER CONFORME ADSENSE (À PROPOS, CONFIDENTIALITÉ, MENTIONS LÉGALES, CONTACT) -->
+    <footer class="bg-slate-900 text-slate-300 py-12 border-t border-slate-800 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
+                <div class="space-y-3">
+                    <div class="flex items-center space-x-2 rtl:space-x-reverse">
+                        <div class="w-8 h-8 rounded-xl bg-brand-600 flex items-center justify-center text-white">
+                            <i data-lucide="compass" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-lg font-bold text-white tracking-tight">Boussole & Goals Pro</span>
+                    </div>
+                    <p data-i18n="footerDesc" class="text-slate-400 leading-relaxed">
+                        Application Web PWA universelle de géolocalisation, boussole dynamique, numéros d'urgence internationaux et guide de séjour.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-wider mb-3">Navigation Rapide</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><a href="/" class="hover:text-white transition">Portail Principal (Épargne & Finance)</a></li>
+                        <li><a href="#boussole-section" class="hover:text-white transition">Boussole Digitale & Coordonnées GPS</a></li>
+                        <li><a href="#urgences-section" class="hover:text-white transition">Numéros d'Urgence par Pays</a></li>
+                        <li><a href="#carte-section" class="hover:text-white transition">Carte POI & Calcul de Distance</a></li>
+                        <li><a href="#guides-section" class="hover:text-white transition">Guides de Sécurité & Séjour</a></li>
+                        <li><a href="#faq-section" class="hover:text-white transition">Référentiel Secours & FAQ</a></li>
+                        <li><a href="/traffic-alerte/" class="hover:text-white transition">Application Trafic Alerte GPS</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-wider mb-3">Informations Légales & Conformité</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><button onclick="openLegalModal('about')" class="hover:text-white transition underline">À propos de Boussole & Goals</button></li>
+                        <li><a href="/privacy.html" class="hover:text-white transition underline">Politique de Confidentialité (Page Dédiée)</a></li>
+                        <li><button onclick="openLegalModal('privacy')" class="hover:text-white transition underline">Gestion des Cookies (AdSense)</button></li>
+                        <li><button onclick="openLegalModal('terms')" class="hover:text-white transition underline">Conditions d'Utilisation & Avertissement</button></li>
+                        <li><button onclick="openLegalModal('contact')" class="hover:text-white transition underline">Contact Éditeur</button></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-slate-400">
+                <p>&copy; 2026 Boussole & Goals Pro — Haykel Laouiti. <span data-i18n="footerRights">Tous droits réservés.</span></p>
+                <p class="text-slate-500 text-center sm:text-right">Avertissement : Les coordonnées GPS et POI sont fournis à titre indicatif.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODALE LÉGALE ADSENSE -->
+    <div id="legalModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeLegalModal()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800 mb-4">
+                <h3 id="legalModalTitle" class="text-xl font-extrabold text-slate-900 dark:text-white">Informations Légales</h3>
+                <button onclick="closeLegalModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">✕</button>
+            </div>
+            <div id="legalModalBody" class="space-y-4 text-sm leading-relaxed"></div>
+            <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                <button onclick="closeLegalModal()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE BOUSSOLE PLEIN ÉCRAN -->
+    <div id="compassModal" class="fixed inset-0 bg-slate-950/95 z-50 hidden flex flex-col items-center justify-between p-6">
+        <div class="w-full flex justify-between items-center max-w-md">
+            <span class="text-white font-bold text-sm flex items-center gap-2"><i data-lucide="compass" class="w-5 h-5 text-brand-500"></i> Mode Cap PWA</span>
+            <button onclick="toggleCompassModal()" class="text-slate-400 hover:text-white p-2">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <div class="relative w-72 h-72 sm:w-96 sm:h-96 rounded-full border-4 border-slate-800 flex items-center justify-center bg-slate-900 shadow-2xl">
+            <div id="modalCompassRing" class="compass-ring absolute inset-3 rounded-full border-2 border-dashed border-slate-700 flex items-center justify-center">
+                <span class="absolute top-3 font-black text-red-500 text-xl" id="modalCardN">N</span>
+                <span class="absolute right-4 font-bold text-slate-400 text-base" id="modalCardE">E</span>
+                <span class="absolute bottom-3 font-bold text-slate-400 text-base" id="modalCardS">S</span>
+                <span class="absolute left-4 font-bold text-slate-400 text-base" id="modalCardW">O</span>
+            </div>
+            <div id="modalCompassNeedle" class="compass-ring relative w-48 h-48 sm:w-60 sm:h-60 flex items-center justify-center">
+                <div class="w-3 h-24 sm:h-30 bg-gradient-to-b from-red-600 to-red-400 rounded-t-full shadow-lg"></div>
+                <div class="w-3 h-24 sm:h-30 bg-gradient-to-b from-slate-500 to-slate-800 rounded-b-full shadow-lg"></div>
+                <div class="absolute w-8 h-8 rounded-full bg-slate-900 border-4 border-white shadow-xl"></div>
+            </div>
+        </div>
+
+        <div class="text-center space-y-2 mb-6">
+            <div class="text-5xl font-black text-white font-mono"><span id="modalHeadingVal">0</span>°</div>
+            <p id="modalHeadingCardinal" class="text-sm font-bold text-brand-400 uppercase tracking-widest">NORD</p>
+        </div>
+    </div>
+
+    <!-- MODALE AJOUT FAVORI -->
+    <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 data-i18n="modalAddBookmarkTitle" class="text-lg font-bold text-slate-900 dark:text-white">Ajouter un repère favori</h3>
+                <button onclick="closeAddBookmarkModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveBookmark(event)" class="space-y-3">
+                <div>
+                    <label data-i18n="lblBookmarkName" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Titre du repère</label>
+                    <input type="text" id="bmTitle" required placeholder="Ex: Mon Hôtel, Pharmacie Nuit..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none">
+                </div>
+                <div>
+                    <label data-i18n="lblCategory" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Catégorie</label>
+                    <select id="bmCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none font-bold">
+                        <option value="Urgence" data-i18n="optUrgency">🚨 Urgence / Santé</option>
+                        <option value="Hébergement" data-i18n="optHousing">🏨 Hébergement / Logement</option>
+                        <option value="Loisir" data-i18n="optDining">🍽️ Restaurant / Café</option>
+                        <option value="Autre" data-i18n="optOther">📍 Repère Personnel</option>
+                    </select>
+                </div>
+                <div>
+                    <label data-i18n="lblNotes" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Note / Description</label>
+                    <textarea id="bmNotes" rows="2" placeholder="Numéro de chambre, digicode..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow text-xs transition">
+                    <span data-i18n="btnSaveBookmark">Enregistrer</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC & I18N -->
+    <script>
+        lucide.createIcons();
+
+        // TRADUCTIONS DYNAMIQUES (FR / EN / AR)
+        const translations = {
+            fr: {
+                docTitle: "Boussole & Goals — Navigation, Urgences, POI & Guide de Séjour",
+                navSubtitle: "Navigation & Sécurité GPS",
+                navCap: "Cap Boussole",
+                navEmergencies: "Secours",
+                navMap: "Carte POI",
+                navBookmarks: "Carnet",
+                navHousing: "Logements",
+                installPwa: "Installer PWA",
+                heroBadge: "Cap GPS & Urgences Géolocalisées 24/7",
+                heroTitleStart: "Votre Boussole digitale.",
+                heroTitleMid: "Vos urgences",
+                heroTitleEnd: "à portée de main.",
+                heroDesc: "Visualisez votre direction exacte, localisez les services médicaux de garde, trouvez des logements meublés vérifiés et enregistrez vos lieux stratégiques en temps réel.",
+                btnRefreshPos: "Actualiser ma position",
+                btnDirectEmergencies: "Urgences Directes",
+                btnFullscreenCompass: "Boussole Plein Écran",
+                lblGps: "GPS",
+                lblPrecision: "Précision",
+                lblSensorHeading: "Cap Capteur",
+                btnEnableSensor: "Activer le capteur de cap dynamique",
+                urgencySubtitle: "Secours & Assistance Immédiate",
+                urgencyTitle: "🚨 Appels d'Urgence par Pays",
+                btnDutyPharmacies: "Pharmacies de garde",
+                btnHospitals: "Hôpitaux & Cliniques",
+                btnDoctors: "Médecins & Cabinets",
+                mapSubtitle: "Cartographie Avancée",
+                mapTitle: "📍 Points d'Intérêt (POI) & Distance",
+                filterAll: "Tous",
+                filterPharmacy: "💊 Pharmacies",
+                filterEmergency: "🚨 Urgences",
+                filterDining: "🍽️ Restos/Cafés",
+                filterHotels: "🏨 Hôtels",
+                filterServices: "⛽ Stations/Banques",
+                searchPlaceholder: "Rechercher une adresse ou un service...",
+                btnLocate: "Localiser",
+                nearbyTitle: "Lieux & Distances Proches :",
+                bookmarksSubtitle: "Gestion Personnalisée",
+                bookmarksTitle: "📓 Carnet de Voyage & Favoris",
+                btnExport: "Exporter JSON",
+                btnAddBookmark: "Ajouter un repère",
+                housingSubtitle: "Séjour & Hébergement",
+                housingTitle: "🏠 Plateformes de Logement Directes",
+                housingDesc: "Accédez instantanément aux plateformes d'annonces vérifiées par pays.",
+                footerDesc: "Application Web PWA universelle de géolocalisation, boussole dynamique et gestion d'urgences locales.",
+                footerRights: "Tous droits réservés.",
+                modalAddBookmarkTitle: "Ajouter un repère favori",
+                lblBookmarkName: "Titre du repère",
+                lblCategory: "Catégorie",
+                optUrgency: "🚨 Urgence / Santé",
+                optHousing: "🏨 Hébergement / Logement",
+                optDining: "🍽️ Restaurant / Café",
+                optOther: "📍 Repère Personnel",
+                lblNotes: "Note / Description",
+                btnSaveBookmark: "Enregistrer",
+                bmPlaceholder: "Ex: Mon Hôtel, Pharmacie Nuit...",
+                bmNotesPlaceholder: "Numéro de chambre, digicode...",
+                userHere: "📍 Vous êtes ici",
+                userGpsDesc: "Position GPS dynamique",
+                countryPrefix: "Pays :",
+                cardinalN: "N", cardinalE: "E", cardinalS: "S", cardinalW: "O",
+                visitSite: "Visiter le Site",
+                wazeNav: "Lancer Navigation Waze 🚗",
+                noBookmarks: "Aucun repère enregistré. Cliquez sur \"Ajouter un repère\".",
+                shareTitle: "Partager le repère :"
+            },
+            en: {
+                docTitle: "Compass & Goals — Navigation, Emergency, POI & Stay Guide",
+                navSubtitle: "GPS Navigation & Safety",
+                navCap: "Compass Heading",
+                navEmergencies: "Emergency",
+                navMap: "POI Map",
+                navBookmarks: "Journal",
+                navHousing: "Housing",
+                installPwa: "Install PWA",
+                heroBadge: "24/7 Live GPS Heading & Emergency",
+                heroTitleStart: "Your Digital Compass.",
+                heroTitleMid: "Your emergency services",
+                heroTitleEnd: "at your fingertips.",
+                heroDesc: "View your exact heading, locate duty medical services, find verified furnished rentals, and save your strategic places in real time.",
+                btnRefreshPos: "Refresh my position",
+                btnDirectEmergencies: "Direct Emergencies",
+                btnFullscreenCompass: "Fullscreen Compass",
+                lblGps: "GPS",
+                lblPrecision: "Accuracy",
+                lblSensorHeading: "Sensor Heading",
+                btnEnableSensor: "Enable dynamic compass sensor",
+                urgencySubtitle: "Immediate Assistance & Safety",
+                urgencyTitle: "🚨 Emergency Numbers by Country",
+                btnDutyPharmacies: "On-duty Pharmacies",
+                btnHospitals: "Hospitals & Clinics",
+                btnDoctors: "Doctors & Clinics",
+                mapSubtitle: "Advanced Mapping",
+                mapTitle: "📍 Points of Interest (POI) & Distance",
+                filterAll: "All",
+                filterPharmacy: "💊 Pharmacies",
+                filterEmergency: "🚨 Emergencies",
+                filterDining: "🍽️ Food & Drinks",
+                filterHotels: "🏨 Hotels",
+                filterServices: "⛽ Gas & Banks",
+                searchPlaceholder: "Search for an address or service...",
+                btnLocate: "Search",
+                nearbyTitle: "Nearby Places & Distances:",
+                bookmarksSubtitle: "Personal Management",
+                bookmarksTitle: "📓 Travel Journal & Bookmarks",
+                btnExport: "Export JSON",
+                btnAddBookmark: "Add Bookmark",
+                housingSubtitle: "Stay & Accommodation",
+                housingTitle: "🏠 Direct Rental Platforms",
+                housingDesc: "Instant access to verified housing platforms per country.",
+                footerDesc: "Universal PWA Web app for geolocation, live compass, and local emergency handling.",
+                footerRights: "All rights reserved.",
+                modalAddBookmarkTitle: "Add a Favorite Bookmark",
+                lblBookmarkName: "Bookmark Title",
+                lblCategory: "Category",
+                optUrgency: "🚨 Emergency / Health",
+                optHousing: "🏨 Housing / Accommodation",
+                optDining: "🍽️ Restaurant / Cafe",
+                optOther: "📍 Personal Landmark",
+                lblNotes: "Notes / Description",
+                btnSaveBookmark: "Save Bookmark",
+                bmPlaceholder: "Ex: My Hotel, Night Pharmacy...",
+                bmNotesPlaceholder: "Room number, gate code...",
+                userHere: "📍 You are here",
+                userGpsDesc: "Dynamic GPS Location",
+                countryPrefix: "Country:",
+                cardinalN: "N", cardinalE: "E", cardinalS: "S", cardinalW: "W",
+                visitSite: "Visit Website",
+                wazeNav: "Start Waze Navigation 🚗",
+                noBookmarks: "No bookmarks saved. Click \"Add Bookmark\".",
+                shareTitle: "Share landmark:"
+            },
+            ar: {
+                docTitle: "بوصلة والأهداف — الملاحة، الطوارئ، الخريطة ودليل الإقامة",
+                navSubtitle: "الملاحة والأمان عبر GPS",
+                navCap: "الاتجاه والبوصلة",
+                navEmergencies: "الطوارئ",
+                navMap: "الخريطة والخدمات",
+                navBookmarks: "دفتر الرحلة",
+                navHousing: "السكن والشقق",
+                installPwa: "تثبيت التطبيق",
+                heroBadge: "اتجاه مباشر وطوارئ على مدار الساعة 24/7",
+                heroTitleStart: "بوصلتك الرقمية الذكية.",
+                heroTitleMid: "خدمات الطوارئ",
+                heroTitleEnd: "بين يديك مباشرة.",
+                heroDesc: "اعرف اتجاهك بدقة، حدد مواقع الصيدليات والأطباء المناوبين، اعثر على شقق مفروشة موثوقة واحفظ أماكنك الهامة فوراً.",
+                btnRefreshPos: "تحديث موقعي الآن",
+                btnDirectEmergencies: "اتصال مباشر بالطوارئ",
+                btnFullscreenCompass: "البوصلة بالشاشة الكاملة",
+                lblGps: "الموقع (GPS)",
+                lblPrecision: "الدقة",
+                lblSensorHeading: "اتجاه المستشعر",
+                btnEnableSensor: "تفعيل مستشعر الاتجاه المباشر",
+                urgencySubtitle: "النجدة والمساعدة الفورية",
+                urgencyTitle: "🚨 أرقام الطوارئ حسب الدولة",
+                btnDutyPharmacies: "صيدليات الليل والحراسة",
+                btnHospitals: "المستشفيات والمصحات",
+                btnDoctors: "الأطباء والعيادات",
+                mapSubtitle: "خرائط وتحديد المواقع",
+                mapTitle: "📍 الأماكن الهامة (POI) والمسافة",
+                filterAll: "الكل",
+                filterPharmacy: "💊 صيدليات",
+                filterEmergency: "🚨 طوارئ",
+                filterDining: "🍽️ مطاعم ومقاهي",
+                filterHotels: "🏨 فنادق",
+                filterServices: "⛽ محطات وبنوك",
+                searchPlaceholder: "ابحث عن عنوان أو خدمة مجاورة...",
+                btnLocate: "تحديد",
+                nearbyTitle: "الأماكن القريبة والمسافات:",
+                bookmarksSubtitle: "إدارة شخصية",
+                bookmarksTitle: "📓 دفتر الرحلة والأماكن المفضلة",
+                btnExport: "تصدير JSON",
+                btnAddBookmark: "إضافة موقع مفضل",
+                housingSubtitle: "الإقامة والسكن",
+                housingTitle: "🏠 منصات حجز الشقق والفنادق",
+                housingDesc: "وصول مباشر لمنصات الإعلانات والعقارات الموثوقة لكل دولة.",
+                footerDesc: "تطبيق PWA شامل للملاحة بالبوصلة، تحديد المواقع وطوارئ الرحلات.",
+                footerRights: "جميع الحقوق محفوظة.",
+                modalAddBookmarkTitle: "إضافة موقع مفضل جديد",
+                lblBookmarkName: "عنوان الموقع",
+                lblCategory: "الفئة",
+                optUrgency: "🚨 طوارئ / صحة",
+                optHousing: "🏨 إقامة / سكن",
+                optDining: "🍽️ مطعم / مقهى",
+                optOther: "📍 موقع شخصي",
+                lblNotes: "ملاحظات / وصف",
+                btnSaveBookmark: "حفظ الموقع",
+                bmPlaceholder: "مثال: الفندق، صيدلية الليل...",
+                bmNotesPlaceholder: "رقم الغرفة، رمز الباب...",
+                userHere: "📍 أنت هنا الآن",
+                userGpsDesc: "إحداثيات GPS الحالية",
+                countryPrefix: "الدولة:",
+                cardinalN: "ش", cardinalE: "ق", cardinalS: "ج", cardinalW: "غ",
+                visitSite: "زيارة الموقع",
+                wazeNav: "فتح الملاحة عبر Waze 🚗",
+                noBookmarks: "لا توجد مواقع محفوظة. اضغط على \"إضافة موقع مفضل\".",
+                shareTitle: "مشاركة الموقع:"
+            }
+        };
+
+        // STATE GLOBAL
+        let currentLang = 'fr';
+        let userLat = 36.8065;
+        let userLng = 10.1815;
+        let userHeading = 0;
+        let map, userMarker;
+        let poiMarkersGroup;
+        let deferredPrompt;
+        let activeCategory = 'all';
+
+        // FONCTION CHANGEMENT DE LANGUE
+        function changeLanguage(lang) {
+            if (!translations[lang]) return;
+            currentLang = lang;
+
+            // Direction RTL pour l'arabe, LTR pour fr/en
+            const isRtl = (lang === 'ar');
+            document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+            document.documentElement.lang = lang;
+
+            const t = translations[lang];
+
+            // Remplacement de tous les attributs data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) {
+                    el.innerText = t[key];
+                }
+            });
+
+            // Mettre à jour placeholders
+            const searchInput = document.getElementById('poiSearchInput');
+            if (searchInput) searchInput.placeholder = t.searchPlaceholder;
+
+            const bmTitle = document.getElementById('bmTitle');
+            if (bmTitle) bmTitle.placeholder = t.bmPlaceholder;
+
+            const bmNotes = document.getElementById('bmNotes');
+            if (bmNotes) bmNotes.placeholder = t.bmNotesPlaceholder;
+
+            // Titre du document
+            document.getElementById('docTitle').innerText = t.docTitle;
+
+            // Mettre à jour la Rose des vents (Cardinaux)
+            document.getElementById('cardinalN').innerText = t.cardinalN;
+            document.getElementById('cardinalE').innerText = t.cardinalE;
+            document.getElementById('cardinalS').innerText = t.cardinalS;
+            document.getElementById('cardinalW').innerText = t.cardinalW;
+
+            document.getElementById('modalCardN').innerText = t.cardinalN;
+            document.getElementById('modalCardE').innerText = t.cardinalE;
+            document.getElementById('modalCardS').innerText = t.cardinalS;
+            document.getElementById('modalCardW').innerText = t.cardinalW;
+
+            // Re-render dynamiques
+            const countrySelect = document.getElementById('countrySelect');
+            if (countrySelect) changeCountry(countrySelect.value);
+
+            const housingCountrySelect = document.getElementById('housingCountrySelect');
+            if (housingCountrySelect) renderHousingSites(housingCountrySelect.value);
+
+            renderBookmarks();
+            fetchNearbyPois(userLat, userLng);
+        }
+
+        // BASE DE DONNÉES URGENCES PAR PAYS
+        const emergencyData = {
+            TN: {
+                name: "Tunisie",
+                flag: "🇹🇳",
+                numbers: [
+                    { title: "SAMU Urgence", num: "190", icon: "stethoscope", color: "bg-red-500" },
+                    { title: "Police Secours", num: "197", icon: "shield-alert", color: "bg-blue-600" },
+                    { title: "Protection Civile", num: "198", icon: "flame", color: "bg-amber-600" },
+                    { title: "Garde Nationale", num: "193", icon: "siren", color: "bg-emerald-600" }
+                ]
+            },
+            FR: {
+                name: "France",
+                flag: "🇫🇷",
+                numbers: [
+                    { title: "SAMU", num: "15", icon: "stethoscope", color: "bg-red-500" },
+                    { title: "Police Secours", num: "17", icon: "shield-alert", color: "bg-blue-600" },
+                    { title: "Sapeurs-Pompiers", num: "18", icon: "flame", color: "bg-amber-600" },
+                    { title: "Urgence Européenne", num: "112", icon: "siren", color: "bg-indigo-600" }
+                ]
+            },
+            MA: {
+                name: "Maroc",
+                flag: "🇲🇦",
+                numbers: [
+                    { title: "SAMU / Ambulance", num: "141", icon: "stethoscope", color: "bg-red-500" },
+                    { title: "Police Secours", num: "19", icon: "shield-alert", color: "bg-blue-600" },
+                    { title: "Gendarmerie", num: "177", icon: "siren", color: "bg-emerald-600" },
+                    { title: "Pompiers", num: "15", icon: "flame", color: "bg-amber-600" }
+                ]
+            },
+            DZ: {
+                name: "Algérie",
+                flag: "🇩🇿",
+                numbers: [
+                    { title: "SAMU", num: "16", icon: "stethoscope", color: "bg-red-500" },
+                    { title: "Police Secours", num: "17", icon: "shield-alert", color: "bg-blue-600" },
+                    { title: "Protection Civile", num: "14", icon: "flame", color: "bg-amber-600" },
+                    { title: "Gendarmerie", num: "1055", icon: "siren", color: "bg-emerald-600" }
+                ]
+            },
+            EU: {
+                name: "Europe",
+                flag: "🇪🇺",
+                numbers: [
+                    { title: "Numéro Unique Urgence", num: "112", icon: "siren", color: "bg-indigo-600" },
+                    { title: "Ambulance", num: "112", icon: "stethoscope", color: "bg-red-500" },
+                    { title: "Police", num: "112", icon: "shield-alert", color: "bg-blue-600" }
+                ]
+            },
+            US: {
+                name: "USA / Canada",
+                flag: "🇺🇸",
+                numbers: [
+                    { title: "Emergency 911", num: "911", icon: "siren", color: "bg-red-600" }
+                ]
+            }
+        };
+
+        // BASE DE DONNÉES LOGEMENTS PAR PAYS
+        const housingData = {
+            TN: [
+                { name: "Tayara.tn", desc: "1er site de petites annonces et location meublée en Tunisie.", url: "https://www.tayara.tn/c/immobilier/locations/appartements" },
+                { name: "Mubawab.tn", desc: "Portail immobilier de référence pour séjours courts et longs.", url: "https://www.mubawab.tn/" },
+                { name: "Tunisie-Annonce", desc: "Annonces directes de particuliers et agences.", url: "http://www.tunisie-annonce.com/" }
+            ],
+            FR: [
+                { name: "Leboncoin.fr", desc: "Incontournable pour les appartements meublés en France.", url: "https://www.leboncoin.fr/c/locations" },
+                { name: "SeLoger", desc: "Spécialiste de la location d'appartements et studios.", url: "https://www.seloger.com/" },
+                { name: "PAP.fr", desc: "De particulier à particulier, sans frais d'agence.", url: "https://www.pap.fr/" }
+            ],
+            MA: [
+                { name: "Avito.ma", desc: "Portail n°1 d'annonces de logements au Maroc.", url: "https://www.avito.ma/" },
+                { name: "Mubawab.ma", desc: "Locations meublées et appart-hôtels au Maroc.", url: "https://www.mubawab.ma/" }
+            ],
+            GLOBAL: [
+                { name: "Airbnb", desc: "Réservation globale d'appartements meublés et villas.", url: "https://www.airbnb.com/" },
+                { name: "Booking.com", desc: "Hôtels, appart-hôtels et hébergements vérifiés.", url: "https://www.booking.com/" },
+                { name: "Vrbo", desc: "Locations de vacances pour familles et groupes.", url: "https://www.vrbo.com/" }
+            ]
+        };
+
+        // INITIALISATION CARTE LEAFLET
+        function initMap(lat, lng) {
+            const t = translations[currentLang];
+            if (!map) {
+                map = L.map('map').setView([lat, lng], 14);
+                
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 19,
+                    attribution: '&copy; Esri & OpenStreetMap contributors'
+                }).addTo(map);
+
+                poiMarkersGroup = L.layerGroup().addTo(map);
+
+                const userIcon = L.divIcon({
+                    className: 'custom-user-pin',
+                    html: `<div class="w-6 h-6 rounded-full bg-brand-600 border-4 border-white shadow-xl animate-pulse"></div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map)
+                    .bindPopup(`<b>${t.userHere}</b><br>${t.userGpsDesc}`).openPopup();
+
+            } else {
+                map.setView([lat, lng], 14);
+                userMarker.setLatLng([lat, lng]);
+            }
+
+            fetchNearbyPois(lat, lng);
+        }
+
+        // CALCUL DE DISTANCE HAVERSINE
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const d = R * c;
+            if (d < 1) {
+                return `${Math.round(d * 1000)} m`;
+            }
+            return `${d.toFixed(1)} km`;
+        }
+
+        // RECHERCHE DYNAMIQUE POI
+        async function fetchNearbyPois(lat, lng) {
+            poiMarkersGroup.clearLayers();
+            const poiListContainer = document.getElementById('poiList');
+            poiListContainer.textContent = '';
+            const t = translations[currentLang];
+            const status = document.getElementById('resultsCount');
+            status.textContent = 'Loading real places…';
+            const radius = 2500;
+            const query = `[out:json][timeout:20];(node(around:${radius},${lat},${lng})[amenity~"^(pharmacy|hospital|clinic|doctors|restaurant|cafe|fuel|bank|atm)$"];node(around:${radius},${lat},${lng})[tourism~"^(hotel|hostel|guest_house)$"];way(around:${radius},${lat},${lng})[amenity~"^(pharmacy|hospital|clinic|doctors|restaurant|cafe|fuel|bank|atm)$"];way(around:${radius},${lat},${lng})[tourism~"^(hotel|hostel|guest_house)$"];);out center tags;`;
+            try {
+                const res = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body:'data='+encodeURIComponent(query)});
+                if(!res.ok) throw new Error('Overpass HTTP '+res.status);
+                const data = await res.json();
+                const mapTypes = {pharmacy:'pharmacy',hospital:'hospital',clinic:'hospital',doctors:'doctors',restaurant:'restaurant',cafe:'restaurant',fuel:'fuel',bank:'fuel',atm:'fuel',hotel:'hotel',hostel:'hotel',guest_house:'hotel'};
+                const pois=(data.elements||[]).map(el=>{const tags=el.tags||{};const type=tags.amenity||tags.tourism;const pLat=el.lat??el.center?.lat;const pLng=el.lon??el.center?.lon;return {name:tags.name||tags.brand||tags.operator||type, type:mapTypes[type]||type,lat:pLat,lng:pLng,category:type}}).filter(p=>p.name&&Number.isFinite(p.lat)&&Number.isFinite(p.lng));
+                const unique=Array.from(new Map(pois.map(p=>[`${p.lat.toFixed(5)},${p.lng.toFixed(5)},${p.name}`,p])).values());
+                let count=0;
+                unique.forEach(poi=>{
+                    if(activeCategory!=='all' && poi.type!==activeCategory) return;
+                    count++; const distStr=calculateDistance(lat,lng,poi.lat,poi.lng);
+                    let color='bg-brand-500'; if(poi.type==='pharmacy')color='bg-emerald-500';if(['hospital','doctors'].includes(poi.type))color='bg-red-500';if(poi.type==='restaurant')color='bg-amber-500';if(poi.type==='hotel')color='bg-blue-500';if(poi.type==='fuel')color='bg-purple-500';
+                    const icon=L.divIcon({className:'custom-poi-marker',html:`<div class="w-5 h-5 rounded-full ${color} border-2 border-white shadow-lg"></div>`,iconSize:[20,20]});
+                    const marker=L.marker([poi.lat,poi.lng],{icon}).addTo(poiMarkersGroup);
+                    const popup=document.createElement('div');popup.className='text-xs p-1';const b=document.createElement('b');b.textContent=poi.name;b.className='text-sm';popup.append(b,document.createElement('br'));const span=document.createElement('span');span.textContent=`${poi.category} — ${distStr}`;popup.append(span,document.createElement('br'));const a=document.createElement('a');a.href=`https://www.waze.com/ul?ll=${poi.lat},${poi.lng}&navigate=yes`;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t.wazeNav;a.className='text-blue-600 font-bold block mt-1';popup.append(a);marker.bindPopup(popup);
+                    const card=document.createElement('div');card.className='p-3.5 rounded-2xl glass-card border hover:border-brand-500 transition flex items-center justify-between text-xs';const left=document.createElement('div');left.className='space-y-0.5';const name=document.createElement('span');name.textContent=poi.name;name.className='font-bold block';const cat=document.createElement('span');cat.textContent=`${poi.category} • ${distStr}`;cat.className='text-slate-500 font-medium';left.append(name,cat);const link=document.createElement('a');link.href=`https://maps.google.com/?q=${poi.lat},${poi.lng}`;link.target='_blank';link.rel='noopener noreferrer';link.textContent='↗ Maps';link.className='p-2 rounded-xl bg-slate-100 dark:bg-slate-800';card.append(left,link);poiListContainer.append(card);
+                });
+                status.textContent=count?`${count} real places (OpenStreetMap)`:'No matching places found nearby';
+                if(count===0) poiListContainer.textContent='Try a different filter or zoom/location.';
+                lucide.createIcons();
+            } catch(err) {status.textContent='Nearby places unavailable';poiListContainer.textContent='The public OpenStreetMap service is temporarily unavailable. Try again later.';console.error(err);}
+        }
+
+        // FILTRAGE CATEGORIE
+        function filterPoiCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.poi-btn').forEach(btn => btn.classList.remove('active', 'bg-slate-900', 'text-white'));
+            fetchNearbyPois(userLat, userLng);
+        }
+
+        // GEOLOCALISATION
+        function getLocateUser() {
+            if (!navigator.geolocation) {
+                alert("La géolocalisation n'est pas disponible.");
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userLat = pos.coords.latitude;
+                    userLng = pos.coords.longitude;
+                    const accuracy = Math.round(pos.coords.accuracy);
+
+                    document.getElementById('latLngTxt').innerText = `${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+                    document.getElementById('accuracyTxt').innerText = `± ${accuracy} m`;
+
+                    initMap(userLat, userLng);
+                },
+                (err) => {
+                    document.getElementById('latLngTxt').innerText = `${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+                    initMap(userLat, userLng);
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        // BOUSSOLE DYNAMIQUE
+        function handleOrientation(event) {
+            let heading = event.alpha;
+            if (event.webkitCompassHeading) {
+                heading = event.webkitCompassHeading;
+            }
+
+            if (heading !== null && heading !== undefined) {
+                userHeading = Math.round(heading);
+                
+                document.getElementById('compassRing').style.transform = `rotate(${-userHeading}deg)`;
+                document.getElementById('modalCompassRing').style.transform = `rotate(${-userHeading}deg)`;
+
+                document.getElementById('headingVal').innerText = userHeading;
+                document.getElementById('modalHeadingVal').innerText = userHeading;
+                document.getElementById('headingDegreeTxt').innerText = `${userHeading}° (${getCardinal(userHeading)})`;
+                document.getElementById('modalHeadingCardinal').innerText = getCardinal(userHeading);
+            }
+        }
+
+        function getCardinal(deg) {
+            const t = translations[currentLang];
+            const directions = [t.cardinalN, `${t.cardinalN}-${t.cardinalE}`, t.cardinalE, `${t.cardinalS}-${t.cardinalE}`, t.cardinalS, `${t.cardinalS}-${t.cardinalW}`, t.cardinalW, `${t.cardinalN}-${t.cardinalW}`];
+            return directions[Math.round(deg / 45) % 8];
+        }
+
+        function requestOrientationPermission() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission().then(response => {
+                    if (response === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation, true);
+                    }
+                });
+            } else {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+            }
+        }
+
+        // GESTION URGENCES
+        function changeCountry(code) {
+            const country = emergencyData[code] || emergencyData.TN;
+            const t = translations[currentLang];
+            document.getElementById('currentCountryBadge').innerText = `${t.countryPrefix} ${country.name} ${country.flag}`;
+            
+            const grid = document.getElementById('emergencyNumbersGrid');
+            grid.innerHTML = '';
+
+            country.numbers.forEach(item => {
+                grid.innerHTML += `
+                    <a href="tel:${item.num}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition flex items-center justify-between group">
+                        <div class="flex items-center gap-3">
+                            <div class="p-3 rounded-xl ${item.color} text-white">
+                                <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-xs text-slate-900 dark:text-white">${item.title}</h4>
+                                <span class="font-mono text-lg font-black text-red-600">${item.num}</span>
+                            </div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 group-hover:scale-110 transition">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </div>
+                    </a>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // LOGEMENTS DYNAMIQUES
+        function renderHousingSites(code) {
+            const sites = housingData[code] || housingData.TN;
+            const grid = document.getElementById('housingGrid');
+            const t = translations[currentLang];
+            grid.innerHTML = '';
+
+            sites.forEach(s => {
+                grid.innerHTML += `
+                    <div class="p-5 rounded-2xl glass-card border flex flex-col justify-between hover:border-brand-500 transition shadow-sm space-y-4">
+                        <div>
+                            <h4 class="font-bold text-base text-slate-900 dark:text-white mb-1">${s.name}</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed">${s.desc}</p>
+                        </div>
+                        <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="w-full text-center py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                            <span>${t.visitSite}</span> <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // FAVORIS
+        function getBookmarks() {
+            return JSON.parse(localStorage.getItem('boussole_bookmarks') || '[]');
+        }
+
+        function renderBookmarks() {
+            const list = getBookmarks();
+            const container = document.getElementById('bookmarksList');
+            const t = translations[currentLang];
+            container.innerHTML = '';
+
+            if(list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-6">${t.noBookmarks}</p>`;
+                return;
+            }
+
+            list.forEach((bm, idx) => {
+                container.innerHTML += `
+                    <div class="p-4 rounded-2xl glass-card border flex flex-col justify-between space-y-2 relative group">
+                        <div class="flex justify-between items-start">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300">${bm.category}</span>
+                            <button onclick="deleteBookmark(${idx})" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">${bm.title}</h4>
+                            <p class="text-xs text-slate-500 mt-1">${bm.notes || ''}</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-[10px] font-mono text-slate-400">
+                            <span>${bm.date}</span>
+                            <button onclick="shareBookmark('${bm.title}', '${bm.notes}')" class="text-brand-600 font-bold hover:underline flex items-center gap-1">
+                                <i data-lucide="share-2" class="w-3 h-3"></i> Partager
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function saveBookmark(e) {
+            e.preventDefault();
+            const title = document.getElementById('bmTitle').value;
+            const category = document.getElementById('bmCategory').value;
+            const notes = document.getElementById('bmNotes').value;
+
+            const list = getBookmarks();
+            list.push({ title, category, notes, date: new Date().toLocaleDateString(currentLang) });
+            localStorage.setItem('boussole_bookmarks', JSON.stringify(list));
+
+            closeAddBookmarkModal();
+            renderBookmarks();
+        }
+
+        function deleteBookmark(idx) {
+            const list = getBookmarks();
+            list.splice(idx, 1);
+            localStorage.setItem('boussole_bookmarks', JSON.stringify(list));
+            renderBookmarks();
+        }
+
+        function exportFavorites() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getBookmarks()));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "boussole_bookmarks.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function shareBookmark(title, notes) {
+            if (navigator.share) {
+                navigator.share({ title: title, text: `${title}: ${notes}` });
+            } else {
+                alert(`${title}: ${notes}`);
+            }
+        }
+
+        // MODALES UTILS
+        function toggleCompassModal() {
+            document.getElementById('compassModal').classList.toggle('hidden');
+        }
+        function openAddBookmarkModal() {
+            document.getElementById('bookmarkModal').classList.remove('hidden');
+        }
+        function closeAddBookmarkModal() {
+            document.getElementById('bookmarkModal').classList.add('hidden');
+        }
+
+        async function searchCustomAddress() {
+            const query=document.getElementById('poiSearchInput').value.trim(); if(!query)return;
+            try { const res=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`); if(!res.ok)throw new Error('Search unavailable');const data=await res.json();if(!data.length){alert('No address found.');return;}const lat=parseFloat(data[0].lat),lng=parseFloat(data[0].lon);map.setView([lat,lng],15);const popup=document.createElement('div');popup.textContent=query;L.marker([lat,lng]).addTo(map).bindPopup(popup).openPopup();fetchNearbyPois(lat,lng); }catch(e){alert('Address search failed. Please retry.');}
+        }
+
+        // INSTALL PWA
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPwaBtn').classList.remove('hidden');
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    document.getElementById('installPwaBtn').classList.add('hidden');
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        // THEME TOGGLE
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+
+        // PAGES LÉGALES OBLIGATOIRES (ADSENSE)
+        const legalContents = {
+            about: {
+                title: "À propos de Boussole & Goals Pro",
+                body: `
+                    <p><strong>Boussole & Goals Pro</strong> est une application Web progressive (PWA) conçue pour accompagner les voyageurs, conducteurs et résidents au quotidien grâce à des outils de géolocalisation, d'orientation par boussole magnétique et d'accès rapide aux numéros d'urgence internationaux.</p>
+                    <p>Notre plateforme réunit sur une interface unique et multilingue (Français, Anglais, Arabe) une carte interactive des points d'intérêt essentiels (pharmacies de garde, hôpitaux, hôtels, stations-service), un carnet de voyage hors-ligne et des guides pratiques de sécurité.</p>
+                    <p><strong>Responsable de la publication :</strong> Haykel Laouiti, ingénieur et développeur d'outils numériques.</p>
+                `
+            },
+            privacy: {
+                title: "Politique de Confidentialité, Géolocalisation & Cookies",
+                body: `
+                    <p><strong>1. Traitement local des données GPS et favoris :</strong> Votre position géographique (latitude, longitude, cap) est traitée exclusivement en temps réel dans votre navigateur pour centrer la carte et calculer les distances vers les points d'intérêt proches. Vos repères du Carnet de Voyage sont sauvegardés localement sur votre appareil (<em>localStorage</em>) et ne sont jamais transmis à un serveur tiers.</p>
+                    <p><strong>2. Publicité Google AdSense et Cookies :</strong> Ce site utilise Google AdSense pour diffuser des annonces. Des fournisseurs tiers, y compris Google, utilisent des cookies pour diffuser des annonces en fonction des visites antérieures des utilisateurs sur ce site Web ou sur d'autres sites Web.</p>
+                    <p><strong>3. Gestion des préférences publicitaires :</strong> Vous pouvez désactiver la publicité personnalisée à tout moment via les <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" class="text-brand-600 underline font-bold">Paramètres des annonces Google</a> ou sur <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" class="text-brand-600 underline font-bold">www.aboutads.info</a>.</p>
+                `
+            },
+            terms: {
+                title: "Conditions d'Utilisation & Avertissement",
+                body: `
+                    <p><strong>1. Usage informatif :</strong> Les informations cartographiques (OpenStreetMap / Esri), calculs de distance et guides de séjour proposés sur <em>Boussole & Goals Pro</em> sont fournis à titre indicatif.</p>
+                    <p><strong>2. Précision des capteurs :</strong> La précision de la boussole numérique dépend du magnétomètre de votre appareil mobile et de l'absence d'interférences magnétiques à proximité. En situation critique, privilégiez toujours les consignes des autorités locales.</p>
+                `
+            },
+            contact: {
+                title: "Contacter l'Éditeur",
+                body: `
+                    <p>Pour toute question technique, suggestion d'amélioration ou demande concernant l'application <strong>Boussole & Goals Pro</strong> :</p>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+                        <p><strong>Éditeur :</strong> Haykel Laouiti</p>
+                        <p><strong>Email :</strong> <a href="mailto:haykellaouiti@gmail.com" class="text-brand-600 font-bold underline">haykellaouiti@gmail.com</a></p>
+                        <p><strong>Localisation :</strong> La Marsa, Tunis, Tunisie</p>
+                    </div>
+                `
+            }
+        };
+
+        function openLegalModal(type) {
+            const item = legalContents[type];
+            if (!item) return;
+            document.getElementById('legalModalTitle').innerText = item.title;
+            document.getElementById('legalModalBody').innerHTML = item.body;
+            document.getElementById('legalModal').classList.remove('hidden');
+        }
+
+        function closeLegalModal() {
+            document.getElementById('legalModal').classList.add('hidden');
+        }
+
+        // INIT LOAD
+        window.onload = () => {
+            getLocateUser();
+            changeLanguage('fr');
+
+            if (window.DeviceOrientationEvent) {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+            }
+        };
+    </script>
+<div class="text-center p-4"><a href="premium.html">Premium travel tools</a> · <a href="trip-planner.html">Trip planner</a> · <a href="packing-checklist.html">Packing checklist</a> · <a href="expense-tracker.html">Expense tracker</a></div></body>
+</html>
